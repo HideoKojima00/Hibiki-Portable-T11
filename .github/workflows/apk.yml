@@ -1,0 +1,22 @@
+name: Gerar APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: unzip -oq Hibiki_Portable_T11.zip -d projeto
+      - run: |
+          test -n "$CHAVE" && test -n "$SENHA" || { echo "Faltam os segredos CHAVE e SENHA"; exit 1; }
+          echo "$CHAVE" | base64 -d > chave.p12
+          gradle assembleRelease
+        working-directory: projeto
+        env:
+          CHAVE: ${{ secrets.CHAVE }}
+          SENHA: ${{ secrets.SENHA }}
+      - uses: actions/upload-artifact@v4
+        with: { name: Hibiki-APK, path: '**/app-release.apk' }
